@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Device Scanner to CSV</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    label { display: block; margin-top: 10px; }
+    input { padding: 6px; width: 260px; }
+    button { margin-top: 15px; padding: 8px 14px; cursor: pointer; }
+    table { margin-top: 20px; border-collapse: collapse; width: 100%; max-width: 600px; }
+    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+    th { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+  <h1>Scan Devices and Export CSV</h1>
+
+  <label>
+    Serial number:
+    <input type="text" id="serialInput" autocomplete="off" />
+  </label>
+
+  <label>
+    Asset number:
+    <input type="text" id="assetInput" autocomplete="off" />
+  </label>
+
+  <button id="addBtn">Add device</button>
+  <button id="downloadBtn">Download CSV</button>
+
+  <table id="devicesTable">
+    <thead>
+      <tr>
+        <th>Serial (Column A)</th>
+        <th>Asset (Column B)</th>
+        <th>Code (Column C)</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const serialInput = document.getElementById('serialInput');
+    const assetInput = document.getElementById('assetInput');
+    const addBtn = document.getElementById('addBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const tbody = document.querySelector('#devicesTable tbody');
+
+    const FIXED_CODE = 'C1301'; // Column C value for all rows
+
+    // Auto-focus serial input on load
+    window.addEventListener('load', () => serialInput.focus());
+
+    // When you press Enter in serial, move to asset
+    serialInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        assetInput.focus();
+      }
+    });
+
+    // When you press Enter in asset, add the device
+    assetInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addDevice();
+      }
+    });
+
+    addBtn.addEventListener('click', addDevice);
+
+    function addDevice() {
+      const serial = serialInput.value.trim();
+      const asset = assetInput.value.trim();
+
+      if (!serial || !asset) {
+        alert('Please scan/enter both serial and asset numbers.');
+        return;
+      }
+
+      const tr = document.createElement('tr');
+
+      const tdSerial = document.createElement('td');
+      tdSerial.textContent = serial;
+
+      const tdAsset = document.createElement('td');
+      tdAsset.textContent = asset;
+
+      const tdCode = document.createElement('td');
+      tdCode.textContent = FIXED_CODE;
+
+      tr.appendChild(tdSerial);
+      tr.appendChild(tdAsset);
+      tr.appendChild(tdCode);
+      tbody.appendChild(tr);
+
+      // Clear inputs and focus serial for next device
+      serialInput.value = '';
+      assetInput.value = '';
+      serialInput.focus();
+    }
+
+    downloadBtn.addEventListener('click', () => {
+      const rows = [];
+      // Header row (optional – remove if you don’t want headers)
+      rows.push(['Serial', 'Asset', 'Code']);
+
+      // Table rows
+      Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+        const cells = tr.querySelectorAll('td');
+        const serial = cells[0].textContent;
+        const asset = cells[1].textContent;
+        const code = cells[2].textContent;
+        rows.push([serial, asset, code]);
+      });
+
+      if (rows.length === 1) {
+        alert('No devices added yet.');
+        return;
+      }
+
+      // Convert to CSV string
+      const csvContent = rows
+        .map(row =>
+          row
+            .map(field => {
+              const f = String(field).replace(/"/g, '""');
+              return `"${f}"`;
+            })
+            .join(',')
+        )
+        .join('\r\n');
+
+      // Download as file
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'devices.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
